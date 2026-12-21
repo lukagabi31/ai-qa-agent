@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest
+
+  browser:
+    # The real thing: Chromium through Playwright explores the buggy and the fixed build of the demo shop.
+    # The gate fails the build if the agent misses a seeded bug it should find or reports anything on the
+    # fixed build. Then every generated regression test must fail on the buggy build and pass on the fixed one.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,browser]"
+      - run: python -m playwright install --with-deps chromium
+      - run: pytest -m browser -v
+      - run: qa-agent demo --driver browser --repro --out reports/ci --min-recall 1.0 --max-false-positives 0
+      - run: qa-agent verify-repros reports/ci/repro
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-agent-report
+          path: reports/ci

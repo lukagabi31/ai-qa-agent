@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-qa-agent"
+version = "0.1.0"
+description = "Exploratory QA agent for websites: browses with Playwright, tests forms, finds bugs and writes Jira-ready bug reports and regression tests."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Luka Gabidzashvili" }]
+dependencies = ["pyyaml>=6.0"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.45"]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+qa-agent = "qaagent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"qaagent.demo" = ["bugs.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["browser: needs Playwright and an installed Chromium"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

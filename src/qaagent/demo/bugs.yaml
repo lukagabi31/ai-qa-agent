@@ -1,0 +1,85 @@
+# Ground truth for the demo bookshop. Every bug below exists in the buggy build and is fixed in the fixed build.
+#
+# A finding counts as a bug when its detector is listed, its path matches `path` (a regex on the finding's path,
+# for form bugs the form's action) and, if given, its field and keywords match.
+# needs: browser  -> only visible with JavaScript running (the HTTP driver cannot see it)
+# needs: llm      -> a semantic bug: no rule can know which of two prices is right; only the LLM review can flag it
+
+- id: SEED-01
+  title: Footer link "Shipping policy" leads to a 404 page
+  detectors: [broken_link]
+  path: ^/shipping$
+- id: SEED-02
+  title: Searching for a word with an apostrophe returns HTTP 500
+  detectors: [server_error]
+  path: ^/search$
+  field: q
+- id: SEED-03
+  title: Search echoes the query without escaping (reflected HTML injection)
+  detectors: [html_injection]
+  path: ^/search$
+  field: q
+- id: SEED-04
+  title: Cart accepts quantities outside 1-10 (negative, zero, huge) because the server trusts the browser
+  detectors: [invalid_input_accepted, negative_amount]
+  path: ^/cart(/add)?$
+- id: SEED-05
+  title: Cart line totals are truncated instead of rounded (12.45 x 3 shows 37.34)
+  detectors: [calculation_error]
+  path: ^/cart$
+- id: SEED-06
+  title: Checkout accepts an invalid email address
+  detectors: [invalid_input_accepted]
+  path: ^/checkout$
+  field: email
+- id: SEED-07
+  title: Checkout with an empty name returns HTTP 500
+  detectors: [server_error]
+  path: ^/checkout$
+  field: name
+- id: SEED-08
+  title: Contact form returns HTTP 500 for messages longer than 500 characters
+  detectors: [server_error]
+  path: ^/contact$
+  field: message
+- id: SEED-09
+  title: Book covers in the catalog have no alt text
+  detectors: [missing_alt]
+  path: ^/catalog$
+- id: SEED-10
+  title: Newsletter email field has no label
+  detectors: [unlabeled_input]
+  path: ^/$
+- id: SEED-11
+  title: Cover image of book 4 is missing (404)
+  detectors: [broken_image]
+  path: ^/static/covers/4\.svg$
+- id: SEED-12
+  title: JavaScript error on every book page (renderReviews is not defined)
+  detectors: [console_error]
+  path: ^/book/
+  needs: browser
+- id: SEED-13
+  title: About page takes 2.5 seconds to load
+  detectors: [slow_page]
+  path: ^/about$
+- id: SEED-14
+  title: Privacy page has no <title>
+  detectors: [missing_title]
+  path: ^/privacy$
+- id: SEED-15
+  title: Two elements on the home page share id="promo"
+  detectors: [duplicate_id]
+  path: ^/$
+- id: SEED-16
+  title: Mestia Trail Guide costs 25.00 GEL in the catalog but 32.00 GEL on its own page
+  detectors: [llm_review, llm_judge]
+  path: ^/(book/3|catalog)$
+  keywords: [price, "32", "25"]
+  needs: llm
+- id: SEED-17
+  title: Opening hours contradict each other (About says every day, Contact says closed on Sundays)
+  detectors: [llm_review, llm_judge]
+  path: ^/(about|contact)$
+  keywords: [sunday, hours, open]
+  needs: llm
