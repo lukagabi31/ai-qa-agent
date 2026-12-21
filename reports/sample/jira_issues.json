@@ -1,0 +1,459 @@
+[
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Wrong arithmetic in the table on /cart",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "calculation-error"
+      ],
+      "components": [
+        {
+          "name": "cart"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /book/1\n# Enter \"3\" in \"Quantity\"\n# Click \"Add to cart\"\n\nh3. Expected result\nEach line total equals price x quantity and the total equals the sum of the lines.\n\nh3. Actual result\n\"The Knight in the Panther's Skin\": 12.45 x 3 = 37.35, but the row shows 37.34; Total shows 42.35, but the rows above add up to 42.34\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"mismatches\": [\n    \"\\\"The Knight in the Panther's Skin\\\": 12.45 x 3 = 37.35, but the row shows 37.34\",\n    \"Total shows 42.35, but the rows above add up to 42.34\",\n    \"\\\"The Knight in the Panther's Skin\\\": 12.45 x 11 = 136.95, but the row shows 136.94\",\n    \"Total shows 136.95, but the rows above add up to 136.94\"\n  ]\n}\n{code}\n\nAttachment: 013_calculation_error__cart.html\n\nh3. Suggested fix\nDo money arithmetic with Decimal (or integer cents) and round half-up once, at the line level; compute the total from the rounded lines that are displayed."
+    },
+    "qa_agent": {
+      "id": "BUG-001",
+      "severity": "high",
+      "detector": "calculation_error",
+      "signature": "calculation_error|/cart"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "\"Search books\" input is rendered as HTML on /search (reflected HTML injection)",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "html-injection",
+        "security"
+      ],
+      "components": [
+        {
+          "name": "search"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /catalog\n# Enter \"<i data-qa-probe=\"qa7f3a\">qa-probe</i>\" in \"Search books\"\n# Click \"Search\"\n\nh3. Expected result\nThe text is shown literally, with < and > escaped.\n\nh3. Actual result\nThe markup became a real element on the page, so a script or a fake login form could be injected the same way through a crafted link.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nA03:2021 Injection (reflected XSS)\n\nh3. Evidence\n{code:json}\n{\n  \"payload\": \"<i data-qa-probe=\\\"qa7f3a\\\">qa-probe</i>\"\n}\n{code}\n\nAttachment: 009_html_injection__search_q.html\n\nh3. Suggested fix\nHTML-escape user input on output (use the template engine's auto-escaping) and add a Content-Security-Policy."
+    },
+    "qa_agent": {
+      "id": "BUG-002",
+      "severity": "high",
+      "detector": "html_injection",
+      "signature": "html_injection|/search|q"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Negative money amount shown on /cart: -12.45 GEL",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "negative-amount"
+      ],
+      "components": [
+        {
+          "name": "cart"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /book/1\n# Enter \"-1\" in \"Quantity\"\n# Click \"Add to cart\"\n\nh3. Expected result\nPrices, subtotals and totals are never negative.\n\nh3. Actual result\nThe page shows -12.45 GEL, -7.45 GEL\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"amounts\": [\n    \"-12.45 GEL\",\n    \"-7.45 GEL\"\n  ]\n}\n{code}\n\nAttachment: 015_negative_amount__cart.html\n\nh3. Suggested fix\nReject quantities and amounts outside the allowed range on the server; never trust the browser's min/max attributes."
+    },
+    "qa_agent": {
+      "id": "BUG-003",
+      "severity": "high",
+      "detector": "negative_amount",
+      "signature": "negative_amount|/cart"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "POST /checkout returns HTTP 500 when \"Full name\" is left empty",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "server-error",
+        "security"
+      ],
+      "components": [
+        {
+          "name": "checkout"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /checkout\n# Leave \"Full name\" empty\n# Enter \"qa.agent@example.com\" in \"Email\"\n# Enter \"+995555123456\" in \"Phone (optional)\"\n# Enter \"Rustaveli Ave 12, Tbilisi\" in \"Delivery address\"\n# Click \"Place order\"\n\nh3. Expected result\nThe server answers with the next page or with the form and a validation message (4xx).\n\nh3. Actual result\nHTTP 500: 500 Internal Server Error. The user loses what they typed.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nA05:2021 Security Misconfiguration (unhandled error)\n\nh3. Evidence\n{code:json}\n{\n  \"status\": 500,\n  \"values\": [\n    \"\"\n  ]\n}\n{code}\n\nAttachment: 010_server_error__checkout_name.html\n\nh3. Suggested fix\nValidate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests."
+    },
+    "qa_agent": {
+      "id": "BUG-004",
+      "severity": "high",
+      "detector": "server_error",
+      "signature": "server_error|/checkout|name"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "POST /contact returns HTTP 500 when \"Message\" is 600 characters long",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "server-error",
+        "security"
+      ],
+      "components": [
+        {
+          "name": "contact"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /contact\n# Enter \"Nino Beridze\" in \"Your name\"\n# Enter \"qa.agent@example.com\" in \"Email\"\n# Enter \"A long input to check length handling. A… (600 characters)\" in \"Message\"\n# Click \"Send message\"\n\nh3. Expected result\nThe server answers with the next page or with the form and a validation message (4xx).\n\nh3. Actual result\nHTTP 500: 500 Internal Server Error. The user loses what they typed.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nA05:2021 Security Misconfiguration (unhandled error)\n\nh3. Evidence\n{code:json}\n{\n  \"status\": 500,\n  \"values\": [\n    \"A long input to check length handling. A long input to check length handling. A … (600 characters)\"\n  ]\n}\n{code}\n\nAttachment: 012_server_error__contact_message.html\n\nh3. Suggested fix\nValidate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests."
+    },
+    "qa_agent": {
+      "id": "BUG-005",
+      "severity": "high",
+      "detector": "server_error",
+      "signature": "server_error|/contact|message"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "GET /search returns HTTP 500 when \"Search books\" contains an apostrophe, Georgian text and emoji",
+      "priority": {
+        "name": "High"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "server-error",
+        "security"
+      ],
+      "components": [
+        {
+          "name": "search"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /catalog\n# Enter \"O'Brien & Co. — ქართული ტექსტი 😀 <>\"%;\" in \"Search books\"\n# Click \"Search\"\n\nh3. Expected result\nThe server answers with the next page or with the form and a validation message (4xx).\n\nh3. Actual result\nHTTP 500: 500 Internal Server Error. The user loses what they typed.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nA05:2021 Security Misconfiguration (unhandled error)\n\nh3. Evidence\n{code:json}\n{\n  \"status\": 500,\n  \"values\": [\n    \"O'Brien & Co. — ქართული ტექსტი 😀 <>\\\"%;\"\n  ]\n}\n{code}\n\nAttachment: 008_server_error__search_q.html\n\nh3. Suggested fix\nValidate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests."
+    },
+    "qa_agent": {
+      "id": "BUG-006",
+      "severity": "high",
+      "detector": "server_error",
+      "signature": "server_error|/search|q"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Link \"Shipping policy\" on / leads to a 404 page",
+      "priority": {
+        "name": "Medium"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "broken-link"
+      ],
+      "components": [
+        {
+          "name": "shipping"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /\n# Click the \"Shipping policy\" link\n\nh3. Expected result\n/shipping opens.\n\nh3. Actual result\nHTTP 404: Page not found · Tbilisi Books\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"status\": 404,\n  \"linked_from\": \"/\"\n}\n{code}\n\nAttachment: 006_broken_link__shipping.html\n\nh3. Suggested fix\nFix or remove the link, or publish the missing page. Add a link checker to CI."
+    },
+    "qa_agent": {
+      "id": "BUG-007",
+      "severity": "medium",
+      "detector": "broken_link",
+      "signature": "broken_link|/shipping"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Server accepts invalid values in \"Quantity\" (POST /cart/add)",
+      "priority": {
+        "name": "Medium"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "invalid-input-accepted"
+      ],
+      "components": [
+        {
+          "name": "cart"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /book/1\n# Enter \"0\" in \"Quantity\"\n# Click \"Add to cart\"\n\nh3. Expected result\nThe submission is rejected with a validation message because \"Quantity\" is 0, below the minimum 1.\n\nh3. Actual result\nThe server accepted each of these values without an error: \"0\", \"-1\", \"11\".\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"values\": [\n    \"0\",\n    \"-1\",\n    \"11\"\n  ]\n}\n{code}\n\nAttachment: 014_invalid_input_accepted__cart_add_qty.html\n\nh3. Suggested fix\nValidate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed."
+    },
+    "qa_agent": {
+      "id": "BUG-008",
+      "severity": "medium",
+      "detector": "invalid_input_accepted",
+      "signature": "invalid_input_accepted|/cart/add|qty"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Server accepts invalid values in \"Email\" (POST /checkout)",
+      "priority": {
+        "name": "Medium"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "invalid-input-accepted"
+      ],
+      "components": [
+        {
+          "name": "checkout"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /checkout\n# Enter \"Nino Beridze\" in \"Full name\"\n# Enter \"not-an-email\" in \"Email\"\n# Enter \"+995555123456\" in \"Phone (optional)\"\n# Enter \"Rustaveli Ave 12, Tbilisi\" in \"Delivery address\"\n# Click \"Place order\"\n\nh3. Expected result\nThe submission is rejected with a validation message because \"Email\" is \"not-an-email\".\n\nh3. Actual result\nThe form was accepted with \"not-an-email\" and the user was taken to /checkout (Order placed · Tbilisi Books) with no error.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"values\": [\n    \"not-an-email\"\n  ]\n}\n{code}\n\nAttachment: 011_invalid_input_accepted__checkout_email.html\n\nh3. Suggested fix\nValidate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed."
+    },
+    "qa_agent": {
+      "id": "BUG-009",
+      "severity": "medium",
+      "detector": "invalid_input_accepted",
+      "signature": "invalid_input_accepted|/checkout|email"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "/about takes 2.5 s to load",
+      "priority": {
+        "name": "Medium"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "slow-page"
+      ],
+      "components": [
+        {
+          "name": "about"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /about\n\nh3. Expected result\nThe page loads in under 2.0 s.\n\nh3. Actual result\nLoad time 2501 ms (measured twice, the faster run is reported).\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"load_ms\": 2501\n}\n{code}\n\nAttachment: 005_slow_page__about.html\n\nh3. Suggested fix\nProfile the request (slow query, missing index, blocking call) and add a response-time budget."
+    },
+    "qa_agent": {
+      "id": "BUG-010",
+      "severity": "medium",
+      "detector": "slow_page",
+      "signature": "slow_page|/about"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Image /static/covers/4.svg fails to load (404)",
+      "priority": {
+        "name": "Low"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "broken-image"
+      ],
+      "components": [
+        {
+          "name": "static"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /catalog\n\nh3. Expected result\n/static/covers/4.svg loads.\n\nh3. Actual result\nHTTP 404 for /static/covers/4.svg\n\nh3. Also seen on\n* /book/4\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"status\": 404,\n  \"page\": \"/catalog\"\n}\n{code}\n\nAttachment: 003_broken_image__static_covers_4_svg.html\n\nh3. Suggested fix\nRestore the missing file or fix the path; add a fallback image."
+    },
+    "qa_agent": {
+      "id": "BUG-011",
+      "severity": "low",
+      "detector": "broken_image",
+      "signature": "broken_image|/static/covers/4.svg"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Duplicate id attribute(s) on /: promo",
+      "priority": {
+        "name": "Low"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "duplicate-id"
+      ],
+      "components": [
+        {
+          "name": "home"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /\n\nh3. Expected result\nid values are unique within the page.\n\nh3. Actual result\nUsed more than once: promo\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Evidence\n{code:json}\n{\n  \"ids\": [\n    \"promo\"\n  ]\n}\n{code}\n\nAttachment: 002_duplicate_id__.html\n\nh3. Suggested fix\nMake id attributes unique; duplicates break label, ARIA and script references to the element."
+    },
+    "qa_agent": {
+      "id": "BUG-012",
+      "severity": "low",
+      "detector": "duplicate_id",
+      "signature": "duplicate_id|/"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "5 image(s) on /catalog have no alt text",
+      "priority": {
+        "name": "Low"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "missing-alt",
+        "accessibility"
+      ],
+      "components": [
+        {
+          "name": "catalog"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /catalog\n\nh3. Expected result\nEvery image has an alt attribute (empty for decorative images).\n\nh3. Actual result\nImages without alt: /static/covers/1.svg, /static/covers/2.svg, /static/covers/3.svg, /static/covers/4.svg, /static/covers/5.svg\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nWCAG 2.2 SC 1.1.1 Non-text Content (Level A)\n\nh3. Evidence\n{code:json}\n{\n  \"images\": [\n    \"/static/covers/1.svg\",\n    \"/static/covers/2.svg\",\n    \"/static/covers/3.svg\",\n    \"/static/covers/4.svg\",\n    \"/static/covers/5.svg\"\n  ]\n}\n{code}\n\nAttachment: 004_missing_alt__catalog.html\n\nh3. Suggested fix\nGive every meaningful image an alt text that says what it shows; use alt=\"\" for decorative ones."
+    },
+    "qa_agent": {
+      "id": "BUG-013",
+      "severity": "low",
+      "detector": "missing_alt",
+      "signature": "missing_alt|/catalog"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "/privacy has no page title",
+      "priority": {
+        "name": "Low"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "missing-title",
+        "accessibility"
+      ],
+      "components": [
+        {
+          "name": "privacy"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /privacy\n\nh3. Expected result\nThe page has a descriptive <title> (shown in the tab, read first by screen readers).\n\nh3. Actual result\n<title> is missing or empty.\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nWCAG 2.2 SC 2.4.2 Page Titled (Level A)\n\nAttachment: 007_missing_title__privacy.html\n\nh3. Suggested fix\nGive the page a unique, descriptive <title>."
+    },
+    "qa_agent": {
+      "id": "BUG-014",
+      "severity": "low",
+      "detector": "missing_title",
+      "signature": "missing_title|/privacy"
+    }
+  },
+  {
+    "fields": {
+      "project": {
+        "key": "QA"
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "summary": "Form field(s) email on / have no label",
+      "priority": {
+        "name": "Low"
+      },
+      "labels": [
+        "ai-qa-agent",
+        "unlabeled-input",
+        "accessibility"
+      ],
+      "components": [
+        {
+          "name": "home"
+        }
+      ],
+      "description": "h3. Steps to reproduce\n# Open /\n\nh3. Expected result\nEvery form field has an accessible name a screen reader can announce.\n\nh3. Actual result\nNo <label>, aria-label or aria-labelledby for: email\n\nh3. Environment\nBase URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)\n\nh3. Reference\nWCAG 2.2 SC 1.3.1 Info and Relationships, 4.1.2 Name, Role, Value (Level A)\n\nh3. Evidence\n{code:json}\n{\n  \"fields\": [\n    \"email\"\n  ]\n}\n{code}\n\nAttachment: 001_unlabeled_input___email.html\n\nh3. Suggested fix\nAdd a <label for=...> (a placeholder is not a label) or an aria-label."
+    },
+    "qa_agent": {
+      "id": "BUG-015",
+      "severity": "low",
+      "detector": "unlabeled_input",
+      "signature": "unlabeled_input|/|email"
+    }
+  }
+]

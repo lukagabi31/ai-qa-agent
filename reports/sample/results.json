@@ -1,0 +1,952 @@
+{
+  "summary": {
+    "start_url": "http://127.0.0.1:37393/",
+    "driver": "http",
+    "llm": "none",
+    "started": "2026-12-21T07:47:29+00:00",
+    "seconds": 5.3,
+    "pages": 13,
+    "forms": 5,
+    "cases_run": 37,
+    "raw_findings": 19,
+    "findings": 15,
+    "by_severity": {
+      "critical": 0,
+      "high": 6,
+      "medium": 4,
+      "low": 5
+    },
+    "errors": []
+  },
+  "findings": [
+    {
+      "detector": "calculation_error",
+      "severity": "high",
+      "title": "Wrong arithmetic in the table on /cart",
+      "expected": "Each line total equals price x quantity and the total equals the sum of the lines.",
+      "actual": "\"The Knight in the Panther's Skin\": 12.45 x 3 = 37.35, but the row shows 37.34; Total shows 42.35, but the rows above add up to 42.34",
+      "url": "http://127.0.0.1:37393/cart",
+      "signature": "calculation_error|/cart",
+      "path": "/cart",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/book/1",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "qty",
+          "value": "3",
+          "text": "",
+          "label": "Quantity"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/cart/add",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Add to cart\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "mismatches": [
+          "\"The Knight in the Panther's Skin\": 12.45 x 3 = 37.35, but the row shows 37.34",
+          "Total shows 42.35, but the rows above add up to 42.34",
+          "\"The Knight in the Panther's Skin\": 12.45 x 11 = 136.95, but the row shows 136.94",
+          "Total shows 136.95, but the rows above add up to 136.94"
+        ],
+        "file": "013_calculation_error__cart.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Do money arithmetic with Decimal (or integer cents) and round half-up once, at the line level; compute the total from the rounded lines that are displayed.",
+      "id": "BUG-001",
+      "component": "cart",
+      "matched_bug": "SEED-05"
+    },
+    {
+      "detector": "html_injection",
+      "severity": "high",
+      "title": "\"Search books\" input is rendered as HTML on /search (reflected HTML injection)",
+      "expected": "The text is shown literally, with < and > escaped.",
+      "actual": "The markup became a real element on the page, so a script or a fake login form could be injected the same way through a crafted link.",
+      "url": "http://127.0.0.1:37393/search?q=%3Ci+data-qa-probe%3D%22qa7f3a%22%3Eqa-probe%3C%2Fi%3E",
+      "signature": "html_injection|/search|q",
+      "path": "/search",
+      "field": "q",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/catalog",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "q",
+          "value": "<i data-qa-probe=\"qa7f3a\">qa-probe</i>",
+          "text": "",
+          "label": "Search books"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/search",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Search\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "payload": "<i data-qa-probe=\"qa7f3a\">qa-probe</i>",
+        "file": "009_html_injection__search_q.html"
+      },
+      "occurrences": [],
+      "owasp": "A03:2021 Injection (reflected XSS)",
+      "wcag": "",
+      "fix": "HTML-escape user input on output (use the template engine's auto-escaping) and add a Content-Security-Policy.",
+      "id": "BUG-002",
+      "component": "search",
+      "matched_bug": "SEED-03"
+    },
+    {
+      "detector": "negative_amount",
+      "severity": "high",
+      "title": "Negative money amount shown on /cart: -12.45 GEL",
+      "expected": "Prices, subtotals and totals are never negative.",
+      "actual": "The page shows -12.45 GEL, -7.45 GEL",
+      "url": "http://127.0.0.1:37393/cart",
+      "signature": "negative_amount|/cart",
+      "path": "/cart",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/book/1",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "qty",
+          "value": "-1",
+          "text": "",
+          "label": "Quantity"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/cart/add",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Add to cart\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "amounts": [
+          "-12.45 GEL",
+          "-7.45 GEL"
+        ],
+        "file": "015_negative_amount__cart.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Reject quantities and amounts outside the allowed range on the server; never trust the browser's min/max attributes.",
+      "id": "BUG-003",
+      "component": "cart",
+      "matched_bug": "SEED-04"
+    },
+    {
+      "detector": "server_error",
+      "severity": "high",
+      "title": "POST /checkout returns HTTP 500 when \"Full name\" is left empty",
+      "expected": "The server answers with the next page or with the form and a validation message (4xx).",
+      "actual": "HTTP 500: 500 Internal Server Error. The user loses what they typed.",
+      "url": "http://127.0.0.1:37393/checkout",
+      "signature": "server_error|/checkout|name",
+      "path": "/checkout",
+      "field": "name",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/checkout",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "name",
+          "value": "",
+          "text": "",
+          "label": "Full name"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "email",
+          "value": "qa.agent@example.com",
+          "text": "",
+          "label": "Email"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "phone",
+          "value": "+995555123456",
+          "text": "",
+          "label": "Phone (optional)"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "address",
+          "value": "Rustaveli Ave 12, Tbilisi",
+          "text": "",
+          "label": "Delivery address"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/checkout",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Place order\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "status": 500,
+        "values": [
+          ""
+        ],
+        "file": "010_server_error__checkout_name.html"
+      },
+      "occurrences": [],
+      "owasp": "A05:2021 Security Misconfiguration (unhandled error)",
+      "wcag": "",
+      "fix": "Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests.",
+      "id": "BUG-004",
+      "component": "checkout",
+      "matched_bug": "SEED-07"
+    },
+    {
+      "detector": "server_error",
+      "severity": "high",
+      "title": "POST /contact returns HTTP 500 when \"Message\" is 600 characters long",
+      "expected": "The server answers with the next page or with the form and a validation message (4xx).",
+      "actual": "HTTP 500: 500 Internal Server Error. The user loses what they typed.",
+      "url": "http://127.0.0.1:37393/contact",
+      "signature": "server_error|/contact|message",
+      "path": "/contact",
+      "field": "message",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/contact",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "name",
+          "value": "Nino Beridze",
+          "text": "",
+          "label": "Your name"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "email",
+          "value": "qa.agent@example.com",
+          "text": "",
+          "label": "Email"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "message",
+          "value": "A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to check length handling. A long input to",
+          "text": "",
+          "label": "Message"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/contact",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Send message\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "status": 500,
+        "values": [
+          "A long input to check length handling. A long input to check length handling. A … (600 characters)"
+        ],
+        "file": "012_server_error__contact_message.html"
+      },
+      "occurrences": [],
+      "owasp": "A05:2021 Security Misconfiguration (unhandled error)",
+      "wcag": "",
+      "fix": "Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests.",
+      "id": "BUG-005",
+      "component": "contact",
+      "matched_bug": "SEED-08"
+    },
+    {
+      "detector": "server_error",
+      "severity": "high",
+      "title": "GET /search returns HTTP 500 when \"Search books\" contains an apostrophe, Georgian text and emoji",
+      "expected": "The server answers with the next page or with the form and a validation message (4xx).",
+      "actual": "HTTP 500: 500 Internal Server Error. The user loses what they typed.",
+      "url": "http://127.0.0.1:37393/search?q=O%27Brien+%26+Co.+%E2%80%94+%E1%83%A5%E1%83%90%E1%83%A0%E1%83%97%E1%83%A3%E1%83%9A%E1%83%98+%E1%83%A2%E1%83%94%E1%83%A5%E1%83%A1%E1%83%A2%E1%83%98+%F0%9F%98%80+%3C%3E%22%25%3B",
+      "signature": "server_error|/search|q",
+      "path": "/search",
+      "field": "q",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/catalog",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "q",
+          "value": "O'Brien & Co. — ქართული ტექსტი 😀 <>\"%;",
+          "text": "",
+          "label": "Search books"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/search",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Search\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "status": 500,
+        "values": [
+          "O'Brien & Co. — ქართული ტექსტი 😀 <>\"%;"
+        ],
+        "file": "008_server_error__search_q.html"
+      },
+      "occurrences": [],
+      "owasp": "A05:2021 Security Misconfiguration (unhandled error)",
+      "wcag": "",
+      "fix": "Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form's server-side tests.",
+      "id": "BUG-006",
+      "component": "search",
+      "matched_bug": "SEED-02"
+    },
+    {
+      "detector": "broken_link",
+      "severity": "medium",
+      "title": "Link \"Shipping policy\" on / leads to a 404 page",
+      "expected": "/shipping opens.",
+      "actual": "HTTP 404: Page not found · Tbilisi Books",
+      "url": "http://127.0.0.1:37393/shipping",
+      "signature": "broken_link|/shipping",
+      "path": "/shipping",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "click",
+          "url": "http://127.0.0.1:37393/shipping",
+          "form": 0,
+          "field": "",
+          "value": "the \"Shipping policy\" link",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "status": 404,
+        "linked_from": "/",
+        "file": "006_broken_link__shipping.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Fix or remove the link, or publish the missing page. Add a link checker to CI.",
+      "id": "BUG-007",
+      "component": "shipping",
+      "matched_bug": "SEED-01"
+    },
+    {
+      "detector": "invalid_input_accepted",
+      "severity": "medium",
+      "title": "Server accepts invalid values in \"Quantity\" (POST /cart/add)",
+      "expected": "The submission is rejected with a validation message because \"Quantity\" is 0, below the minimum 1.",
+      "actual": "The server accepted each of these values without an error: \"0\", \"-1\", \"11\".",
+      "url": "http://127.0.0.1:37393/cart",
+      "signature": "invalid_input_accepted|/cart/add|qty",
+      "path": "/cart/add",
+      "field": "qty",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/book/1",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "qty",
+          "value": "0",
+          "text": "",
+          "label": "Quantity"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/cart/add",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Add to cart\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "values": [
+          "0",
+          "-1",
+          "11"
+        ],
+        "file": "014_invalid_input_accepted__cart_add_qty.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Validate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed.",
+      "id": "BUG-008",
+      "component": "cart",
+      "matched_bug": "SEED-04"
+    },
+    {
+      "detector": "invalid_input_accepted",
+      "severity": "medium",
+      "title": "Server accepts invalid values in \"Email\" (POST /checkout)",
+      "expected": "The submission is rejected with a validation message because \"Email\" is \"not-an-email\".",
+      "actual": "The form was accepted with \"not-an-email\" and the user was taken to /checkout (Order placed · Tbilisi Books) with no error.",
+      "url": "http://127.0.0.1:37393/checkout",
+      "signature": "invalid_input_accepted|/checkout|email",
+      "path": "/checkout",
+      "field": "email",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/checkout",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "name",
+          "value": "Nino Beridze",
+          "text": "",
+          "label": "Full name"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "email",
+          "value": "not-an-email",
+          "text": "",
+          "label": "Email"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "phone",
+          "value": "+995555123456",
+          "text": "",
+          "label": "Phone (optional)"
+        },
+        {
+          "action": "fill",
+          "url": "",
+          "form": 0,
+          "field": "address",
+          "value": "Rustaveli Ave 12, Tbilisi",
+          "text": "",
+          "label": "Delivery address"
+        },
+        {
+          "action": "submit",
+          "url": "http://127.0.0.1:37393/checkout",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "Click \"Place order\"",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "values": [
+          "not-an-email"
+        ],
+        "file": "011_invalid_input_accepted__checkout_email.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Validate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed.",
+      "id": "BUG-009",
+      "component": "checkout",
+      "matched_bug": "SEED-06"
+    },
+    {
+      "detector": "slow_page",
+      "severity": "medium",
+      "title": "/about takes 2.5 s to load",
+      "expected": "The page loads in under 2.0 s.",
+      "actual": "Load time 2501 ms (measured twice, the faster run is reported).",
+      "url": "http://127.0.0.1:37393/about",
+      "signature": "slow_page|/about",
+      "path": "/about",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/about",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "load_ms": 2501,
+        "file": "005_slow_page__about.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Profile the request (slow query, missing index, blocking call) and add a response-time budget.",
+      "id": "BUG-010",
+      "component": "about",
+      "matched_bug": "SEED-13"
+    },
+    {
+      "detector": "broken_image",
+      "severity": "low",
+      "title": "Image /static/covers/4.svg fails to load (404)",
+      "expected": "/static/covers/4.svg loads.",
+      "actual": "HTTP 404 for /static/covers/4.svg",
+      "url": "http://127.0.0.1:37393/catalog",
+      "signature": "broken_image|/static/covers/4.svg",
+      "path": "/static/covers/4.svg",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/catalog",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "status": 404,
+        "page": "/catalog",
+        "file": "003_broken_image__static_covers_4_svg.html"
+      },
+      "occurrences": [
+        "http://127.0.0.1:37393/book/4"
+      ],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Restore the missing file or fix the path; add a fallback image.",
+      "id": "BUG-011",
+      "component": "static",
+      "matched_bug": "SEED-11"
+    },
+    {
+      "detector": "duplicate_id",
+      "severity": "low",
+      "title": "Duplicate id attribute(s) on /: promo",
+      "expected": "id values are unique within the page.",
+      "actual": "Used more than once: promo",
+      "url": "http://127.0.0.1:37393/",
+      "signature": "duplicate_id|/",
+      "path": "/",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "ids": [
+          "promo"
+        ],
+        "file": "002_duplicate_id__.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "",
+      "fix": "Make id attributes unique; duplicates break label, ARIA and script references to the element.",
+      "id": "BUG-012",
+      "component": "home",
+      "matched_bug": "SEED-15"
+    },
+    {
+      "detector": "missing_alt",
+      "severity": "low",
+      "title": "5 image(s) on /catalog have no alt text",
+      "expected": "Every image has an alt attribute (empty for decorative images).",
+      "actual": "Images without alt: /static/covers/1.svg, /static/covers/2.svg, /static/covers/3.svg, /static/covers/4.svg, /static/covers/5.svg",
+      "url": "http://127.0.0.1:37393/catalog",
+      "signature": "missing_alt|/catalog",
+      "path": "/catalog",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/catalog",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "images": [
+          "/static/covers/1.svg",
+          "/static/covers/2.svg",
+          "/static/covers/3.svg",
+          "/static/covers/4.svg",
+          "/static/covers/5.svg"
+        ],
+        "file": "004_missing_alt__catalog.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "WCAG 2.2 SC 1.1.1 Non-text Content (Level A)",
+      "fix": "Give every meaningful image an alt text that says what it shows; use alt=\"\" for decorative ones.",
+      "id": "BUG-013",
+      "component": "catalog",
+      "matched_bug": "SEED-09"
+    },
+    {
+      "detector": "missing_title",
+      "severity": "low",
+      "title": "/privacy has no page title",
+      "expected": "The page has a descriptive <title> (shown in the tab, read first by screen readers).",
+      "actual": "<title> is missing or empty.",
+      "url": "http://127.0.0.1:37393/privacy",
+      "signature": "missing_title|/privacy",
+      "path": "/privacy",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/privacy",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "file": "007_missing_title__privacy.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "WCAG 2.2 SC 2.4.2 Page Titled (Level A)",
+      "fix": "Give the page a unique, descriptive <title>.",
+      "id": "BUG-014",
+      "component": "privacy",
+      "matched_bug": "SEED-14"
+    },
+    {
+      "detector": "unlabeled_input",
+      "severity": "low",
+      "title": "Form field(s) email on / have no label",
+      "expected": "Every form field has an accessible name a screen reader can announce.",
+      "actual": "No <label>, aria-label or aria-labelledby for: email",
+      "url": "http://127.0.0.1:37393/",
+      "signature": "unlabeled_input|/|email",
+      "path": "/",
+      "field": "",
+      "steps": [
+        {
+          "action": "goto",
+          "url": "http://127.0.0.1:37393/",
+          "form": 0,
+          "field": "",
+          "value": "",
+          "text": "",
+          "label": ""
+        }
+      ],
+      "evidence": {
+        "fields": [
+          "email"
+        ],
+        "file": "001_unlabeled_input___email.html"
+      },
+      "occurrences": [],
+      "owasp": "",
+      "wcag": "WCAG 2.2 SC 1.3.1 Info and Relationships, 4.1.2 Name, Role, Value (Level A)",
+      "fix": "Add a <label for=...> (a placeholder is not a label) or an aria-label.",
+      "id": "BUG-015",
+      "component": "home",
+      "matched_bug": "SEED-10"
+    }
+  ],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:37393/",
+      "status": 200,
+      "title": "Home · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/catalog",
+      "status": 200,
+      "title": "Catalog · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/cart",
+      "status": 200,
+      "title": "Cart · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/checkout",
+      "status": 200,
+      "title": "Checkout · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/contact",
+      "status": 200,
+      "title": "Contact · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/about",
+      "status": 200,
+      "title": "About · Tbilisi Books",
+      "load_ms": 2501
+    },
+    {
+      "url": "http://127.0.0.1:37393/book/1",
+      "status": 200,
+      "title": "The Knight in the Panther's Skin · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/shipping",
+      "status": 404,
+      "title": "Page not found · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/privacy",
+      "status": 200,
+      "title": "",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/book/2",
+      "status": 200,
+      "title": "Data Analytics with SQL · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/book/3",
+      "status": 200,
+      "title": "Mestia Trail Guide · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/book/4",
+      "status": 200,
+      "title": "Georgian Cooking at Home · Tbilisi Books",
+      "load_ms": 1
+    },
+    {
+      "url": "http://127.0.0.1:37393/book/5",
+      "status": 200,
+      "title": "Testing Web Apps · Tbilisi Books",
+      "load_ms": 1
+    }
+  ],
+  "fixed_build": {
+    "summary": {
+      "start_url": "http://127.0.0.1:42883/",
+      "driver": "http",
+      "llm": "none",
+      "started": "2026-12-21T07:47:34+00:00",
+      "seconds": 0.3,
+      "pages": 13,
+      "forms": 5,
+      "cases_run": 37,
+      "raw_findings": 0,
+      "findings": 0,
+      "by_severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0
+      },
+      "errors": []
+    },
+    "findings": []
+  },
+  "score": {
+    "recall_in_scope": 1.0,
+    "recall_all": 0.824,
+    "precision": 1.0,
+    "found": {
+      "SEED-01": [
+        "BUG-007"
+      ],
+      "SEED-02": [
+        "BUG-006"
+      ],
+      "SEED-03": [
+        "BUG-002"
+      ],
+      "SEED-04": [
+        "BUG-003",
+        "BUG-008"
+      ],
+      "SEED-05": [
+        "BUG-001"
+      ],
+      "SEED-06": [
+        "BUG-009"
+      ],
+      "SEED-07": [
+        "BUG-004"
+      ],
+      "SEED-08": [
+        "BUG-005"
+      ],
+      "SEED-09": [
+        "BUG-013"
+      ],
+      "SEED-10": [
+        "BUG-015"
+      ],
+      "SEED-11": [
+        "BUG-011"
+      ],
+      "SEED-12": [],
+      "SEED-13": [
+        "BUG-010"
+      ],
+      "SEED-14": [
+        "BUG-014"
+      ],
+      "SEED-15": [
+        "BUG-012"
+      ],
+      "SEED-16": [],
+      "SEED-17": []
+    },
+    "in_scope": [
+      "SEED-01",
+      "SEED-02",
+      "SEED-03",
+      "SEED-04",
+      "SEED-05",
+      "SEED-06",
+      "SEED-07",
+      "SEED-08",
+      "SEED-09",
+      "SEED-10",
+      "SEED-11",
+      "SEED-13",
+      "SEED-14",
+      "SEED-15"
+    ],
+    "false_positives": [],
+    "fixed_site_findings": []
+  }
+}

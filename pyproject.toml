@@ -33,7 +33,7 @@ markers = ["browser: needs Playwright and an installed Chromium"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
-extend-exclude = ["reports"]
+extend-exclude = ["reports", "*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ai-qa-agent report</title>
+<style>body{font-family:system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#222}
+.sev{color:#fff;border-radius:4px;padding:1px 8px;font-size:12px;text-transform:uppercase}
+.bug{border:1px solid #ddd;border-radius:8px;padding:8px 14px;margin:10px 0}.bug summary{cursor:pointer}
+.meta{color:#666;font-size:13px}
+.gt{background:#e8f5e9;color:#1b5e20;border-radius:4px;padding:1px 6px;font-size:12px}
+table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left;font-size:14px}
+.tiles{display:flex;gap:12px}.tile{background:#f5f5f5;border-radius:8px;padding:10px 16px}
+.tile b{display:block;font-size:24px}</style></head><body>
+<h1>ai-qa-agent report</h1><p>Base URL http://127.0.0.1:37393/ · HTTP client, no JavaScript · found by ai-qa-agent (2026-12-21T07:47:29+00:00)</p>
+<div class="tiles"><div class="tile"><b>13</b>pages</div>
+<div class="tile"><b>37</b>form tests</div><div class="tile"><b>15</b>bugs</div>
+<div class="tile"><b>6</b>high or critical</div>
+<div class="tile"><b>5.3 s</b>run time</div></div>
+<h2>Score against the seeded bugs</h2>
+<p>Recall <b>100%</b> of the bugs this configuration can detect ·
+82% of all 17 · precision 100% ·
+0 reports on the fixed build</p>
+<table><tr><th>Bug</th><th>Title</th><th>Needs</th><th>Found as</th></tr><tr><td>SEED-01</td><td>Footer link &quot;Shipping policy&quot; leads to a 404 page</td><td>-</td><td>BUG-007</td></tr><tr><td>SEED-02</td><td>Searching for a word with an apostrophe returns HTTP 500</td><td>-</td><td>BUG-006</td></tr><tr><td>SEED-03</td><td>Search echoes the query without escaping (reflected HTML injection)</td><td>-</td><td>BUG-002</td></tr><tr><td>SEED-04</td><td>Cart accepts quantities outside 1-10 (negative, zero, huge) because the server trusts the browser</td><td>-</td><td>BUG-003, BUG-008</td></tr><tr><td>SEED-05</td><td>Cart line totals are truncated instead of rounded (12.45 x 3 shows 37.34)</td><td>-</td><td>BUG-001</td></tr><tr><td>SEED-06</td><td>Checkout accepts an invalid email address</td><td>-</td><td>BUG-009</td></tr><tr><td>SEED-07</td><td>Checkout with an empty name returns HTTP 500</td><td>-</td><td>BUG-004</td></tr><tr><td>SEED-08</td><td>Contact form returns HTTP 500 for messages longer than 500 characters</td><td>-</td><td>BUG-005</td></tr><tr><td>SEED-09</td><td>Book covers in the catalog have no alt text</td><td>-</td><td>BUG-013</td></tr><tr><td>SEED-10</td><td>Newsletter email field has no label</td><td>-</td><td>BUG-015</td></tr><tr><td>SEED-11</td><td>Cover image of book 4 is missing (404)</td><td>-</td><td>BUG-011</td></tr><tr><td>SEED-12</td><td>JavaScript error on every book page (renderReviews is not defined)</td><td>browser</td><td>not in scope</td></tr><tr><td>SEED-13</td><td>About page takes 2.5 seconds to load</td><td>-</td><td>BUG-010</td></tr><tr><td>SEED-14</td><td>Privacy page has no &lt;title&gt;</td><td>-</td><td>BUG-014</td></tr><tr><td>SEED-15</td><td>Two elements on the home page share id=&quot;promo&quot;</td><td>-</td><td>BUG-012</td></tr><tr><td>SEED-16</td><td>Mestia Trail Guide costs 25.00 GEL in the catalog but 32.00 GEL on its own page</td><td>llm</td><td>not in scope</td></tr><tr><td>SEED-17</td><td>Opening hours contradict each other (About says every day, Contact says closed on Sundays)</td><td>llm</td><td>not in scope</td></tr></table><h2>Bug reports</h2><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-001</b> Wrong arithmetic in the table on /cart <span class="gt">SEED-05</span></summary>
+<p class="meta">Priority High · component cart ·
+<code>calculation_error</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /book/1</li><li>Enter &quot;3&quot; in &quot;Quantity&quot;</li><li>Click &quot;Add to cart&quot;</li></ol>
+<h4>Expected</h4><p>Each line total equals price x quantity and the total equals the sum of the lines.</p><h4>Actual</h4><p>&quot;The Knight in the Panther&#x27;s Skin&quot;: 12.45 x 3 = 37.35, but the row shows 37.34; Total shows 42.35, but the rows above add up to 42.34</p>
+<p><b>Evidence:</b> <a href="evidence/013_calculation_error__cart.html">013_calculation_error__cart.html</a></p>
+<p><b>Suggested fix:</b> Do money arithmetic with Decimal (or integer cents) and round half-up once, at the line level; compute the total from the rounded lines that are displayed.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-002</b> &quot;Search books&quot; input is rendered as HTML on /search (reflected HTML injection) <span class="gt">SEED-03</span></summary>
+<p class="meta">Priority High · component search ·
+<code>html_injection</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /catalog</li><li>Enter &quot;&lt;i data-qa-probe=&quot;qa7f3a&quot;&gt;qa-probe&lt;/i&gt;&quot; in &quot;Search books&quot;</li><li>Click &quot;Search&quot;</li></ol>
+<h4>Expected</h4><p>The text is shown literally, with &lt; and &gt; escaped.</p><h4>Actual</h4><p>The markup became a real element on the page, so a script or a fake login form could be injected the same way through a crafted link.</p>
+<p><b>Reference:</b> A03:2021 Injection (reflected XSS)</p><p><b>Evidence:</b> <a href="evidence/009_html_injection__search_q.html">009_html_injection__search_q.html</a></p>
+<p><b>Suggested fix:</b> HTML-escape user input on output (use the template engine&#x27;s auto-escaping) and add a Content-Security-Policy.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-003</b> Negative money amount shown on /cart: -12.45 GEL <span class="gt">SEED-04</span></summary>
+<p class="meta">Priority High · component cart ·
+<code>negative_amount</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /book/1</li><li>Enter &quot;-1&quot; in &quot;Quantity&quot;</li><li>Click &quot;Add to cart&quot;</li></ol>
+<h4>Expected</h4><p>Prices, subtotals and totals are never negative.</p><h4>Actual</h4><p>The page shows -12.45 GEL, -7.45 GEL</p>
+<p><b>Evidence:</b> <a href="evidence/015_negative_amount__cart.html">015_negative_amount__cart.html</a></p>
+<p><b>Suggested fix:</b> Reject quantities and amounts outside the allowed range on the server; never trust the browser&#x27;s min/max attributes.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-004</b> POST /checkout returns HTTP 500 when &quot;Full name&quot; is left empty <span class="gt">SEED-07</span></summary>
+<p class="meta">Priority High · component checkout ·
+<code>server_error</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /checkout</li><li>Leave &quot;Full name&quot; empty</li><li>Enter &quot;qa.agent@example.com&quot; in &quot;Email&quot;</li><li>Enter &quot;+995555123456&quot; in &quot;Phone (optional)&quot;</li><li>Enter &quot;Rustaveli Ave 12, Tbilisi&quot; in &quot;Delivery address&quot;</li><li>Click &quot;Place order&quot;</li></ol>
+<h4>Expected</h4><p>The server answers with the next page or with the form and a validation message (4xx).</p><h4>Actual</h4><p>HTTP 500: 500 Internal Server Error. The user loses what they typed.</p>
+<p><b>Reference:</b> A05:2021 Security Misconfiguration (unhandled error)</p><p><b>Evidence:</b> <a href="evidence/010_server_error__checkout_name.html">010_server_error__checkout_name.html</a></p>
+<p><b>Suggested fix:</b> Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form&#x27;s server-side tests.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-005</b> POST /contact returns HTTP 500 when &quot;Message&quot; is 600 characters long <span class="gt">SEED-08</span></summary>
+<p class="meta">Priority High · component contact ·
+<code>server_error</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /contact</li><li>Enter &quot;Nino Beridze&quot; in &quot;Your name&quot;</li><li>Enter &quot;qa.agent@example.com&quot; in &quot;Email&quot;</li><li>Enter &quot;A long input to check length handling. A… (600 characters)&quot; in &quot;Message&quot;</li><li>Click &quot;Send message&quot;</li></ol>
+<h4>Expected</h4><p>The server answers with the next page or with the form and a validation message (4xx).</p><h4>Actual</h4><p>HTTP 500: 500 Internal Server Error. The user loses what they typed.</p>
+<p><b>Reference:</b> A05:2021 Security Misconfiguration (unhandled error)</p><p><b>Evidence:</b> <a href="evidence/012_server_error__contact_message.html">012_server_error__contact_message.html</a></p>
+<p><b>Suggested fix:</b> Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form&#x27;s server-side tests.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#c62828">high</span> <b>BUG-006</b> GET /search returns HTTP 500 when &quot;Search books&quot; contains an apostrophe, Georgian text and emoji <span class="gt">SEED-02</span></summary>
+<p class="meta">Priority High · component search ·
+<code>server_error</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /catalog</li><li>Enter &quot;O&#x27;Brien &amp; Co. — ქართული ტექსტი 😀 &lt;&gt;&quot;%;&quot; in &quot;Search books&quot;</li><li>Click &quot;Search&quot;</li></ol>
+<h4>Expected</h4><p>The server answers with the next page or with the form and a validation message (4xx).</p><h4>Actual</h4><p>HTTP 500: 500 Internal Server Error. The user loses what they typed.</p>
+<p><b>Reference:</b> A05:2021 Security Misconfiguration (unhandled error)</p><p><b>Evidence:</b> <a href="evidence/008_server_error__search_q.html">008_server_error__search_q.html</a></p>
+<p><b>Suggested fix:</b> Validate the input before using it and return a 4xx response with a clear message. Add a test for this input to the form&#x27;s server-side tests.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#ef6c00">medium</span> <b>BUG-007</b> Link &quot;Shipping policy&quot; on / leads to a 404 page <span class="gt">SEED-01</span></summary>
+<p class="meta">Priority Medium · component shipping ·
+<code>broken_link</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /</li><li>Click the &quot;Shipping policy&quot; link</li></ol>
+<h4>Expected</h4><p>/shipping opens.</p><h4>Actual</h4><p>HTTP 404: Page not found · Tbilisi Books</p>
+<p><b>Evidence:</b> <a href="evidence/006_broken_link__shipping.html">006_broken_link__shipping.html</a></p>
+<p><b>Suggested fix:</b> Fix or remove the link, or publish the missing page. Add a link checker to CI.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#ef6c00">medium</span> <b>BUG-008</b> Server accepts invalid values in &quot;Quantity&quot; (POST /cart/add) <span class="gt">SEED-04</span></summary>
+<p class="meta">Priority Medium · component cart ·
+<code>invalid_input_accepted</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /book/1</li><li>Enter &quot;0&quot; in &quot;Quantity&quot;</li><li>Click &quot;Add to cart&quot;</li></ol>
+<h4>Expected</h4><p>The submission is rejected with a validation message because &quot;Quantity&quot; is 0, below the minimum 1.</p><h4>Actual</h4><p>The server accepted each of these values without an error: &quot;0&quot;, &quot;-1&quot;, &quot;11&quot;.</p>
+<p><b>Evidence:</b> <a href="evidence/014_invalid_input_accepted__cart_add_qty.html">014_invalid_input_accepted__cart_add_qty.html</a></p>
+<p><b>Suggested fix:</b> Validate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#ef6c00">medium</span> <b>BUG-009</b> Server accepts invalid values in &quot;Email&quot; (POST /checkout) <span class="gt">SEED-06</span></summary>
+<p class="meta">Priority Medium · component checkout ·
+<code>invalid_input_accepted</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /checkout</li><li>Enter &quot;Nino Beridze&quot; in &quot;Full name&quot;</li><li>Enter &quot;not-an-email&quot; in &quot;Email&quot;</li><li>Enter &quot;+995555123456&quot; in &quot;Phone (optional)&quot;</li><li>Enter &quot;Rustaveli Ave 12, Tbilisi&quot; in &quot;Delivery address&quot;</li><li>Click &quot;Place order&quot;</li></ol>
+<h4>Expected</h4><p>The submission is rejected with a validation message because &quot;Email&quot; is &quot;not-an-email&quot;.</p><h4>Actual</h4><p>The form was accepted with &quot;not-an-email&quot; and the user was taken to /checkout (Order placed · Tbilisi Books) with no error.</p>
+<p><b>Evidence:</b> <a href="evidence/011_invalid_input_accepted__checkout_email.html">011_invalid_input_accepted__checkout_email.html</a></p>
+<p><b>Suggested fix:</b> Validate this field on the server (format, range, required) and return the form with an error message. Client-side checks can be bypassed.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#ef6c00">medium</span> <b>BUG-010</b> /about takes 2.5 s to load <span class="gt">SEED-13</span></summary>
+<p class="meta">Priority Medium · component about ·
+<code>slow_page</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /about</li></ol>
+<h4>Expected</h4><p>The page loads in under 2.0 s.</p><h4>Actual</h4><p>Load time 2501 ms (measured twice, the faster run is reported).</p>
+<p><b>Evidence:</b> <a href="evidence/005_slow_page__about.html">005_slow_page__about.html</a></p>
+<p><b>Suggested fix:</b> Profile the request (slow query, missing index, blocking call) and add a response-time budget.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#607d8b">low</span> <b>BUG-011</b> Image /static/covers/4.svg fails to load (404) <span class="gt">SEED-11</span></summary>
+<p class="meta">Priority Low · component static ·
+<code>broken_image</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /catalog</li></ol>
+<h4>Expected</h4><p>/static/covers/4.svg loads.</p><h4>Actual</h4><p>HTTP 404 for /static/covers/4.svg</p>
+<p><b>Evidence:</b> <a href="evidence/003_broken_image__static_covers_4_svg.html">003_broken_image__static_covers_4_svg.html</a></p>
+<p><b>Suggested fix:</b> Restore the missing file or fix the path; add a fallback image.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#607d8b">low</span> <b>BUG-012</b> Duplicate id attribute(s) on /: promo <span class="gt">SEED-15</span></summary>
+<p class="meta">Priority Low · component home ·
+<code>duplicate_id</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /</li></ol>
+<h4>Expected</h4><p>id values are unique within the page.</p><h4>Actual</h4><p>Used more than once: promo</p>
+<p><b>Evidence:</b> <a href="evidence/002_duplicate_id__.html">002_duplicate_id__.html</a></p>
+<p><b>Suggested fix:</b> Make id attributes unique; duplicates break label, ARIA and script references to the element.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#607d8b">low</span> <b>BUG-013</b> 5 image(s) on /catalog have no alt text <span class="gt">SEED-09</span></summary>
+<p class="meta">Priority Low · component catalog ·
+<code>missing_alt</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /catalog</li></ol>
+<h4>Expected</h4><p>Every image has an alt attribute (empty for decorative images).</p><h4>Actual</h4><p>Images without alt: /static/covers/1.svg, /static/covers/2.svg, /static/covers/3.svg, /static/covers/4.svg, /static/covers/5.svg</p>
+<p><b>Reference:</b> WCAG 2.2 SC 1.1.1 Non-text Content (Level A)</p><p><b>Evidence:</b> <a href="evidence/004_missing_alt__catalog.html">004_missing_alt__catalog.html</a></p>
+<p><b>Suggested fix:</b> Give every meaningful image an alt text that says what it shows; use alt=&quot;&quot; for decorative ones.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#607d8b">low</span> <b>BUG-014</b> /privacy has no page title <span class="gt">SEED-14</span></summary>
+<p class="meta">Priority Low · component privacy ·
+<code>missing_title</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /privacy</li></ol>
+<h4>Expected</h4><p>The page has a descriptive &lt;title&gt; (shown in the tab, read first by screen readers).</p><h4>Actual</h4><p>&lt;title&gt; is missing or empty.</p>
+<p><b>Reference:</b> WCAG 2.2 SC 2.4.2 Page Titled (Level A)</p><p><b>Evidence:</b> <a href="evidence/007_missing_title__privacy.html">007_missing_title__privacy.html</a></p>
+<p><b>Suggested fix:</b> Give the page a unique, descriptive &lt;title&gt;.</p></details><details class="bug" open><summary>
+<span class="sev" style="background:#607d8b">low</span> <b>BUG-015</b> Form field(s) email on / have no label <span class="gt">SEED-10</span></summary>
+<p class="meta">Priority Low · component home ·
+<code>unlabeled_input</code></p>
+<h4>Steps to reproduce</h4><ol><li>Open /</li></ol>
+<h4>Expected</h4><p>Every form field has an accessible name a screen reader can announce.</p><h4>Actual</h4><p>No &lt;label&gt;, aria-label or aria-labelledby for: email</p>
+<p><b>Reference:</b> WCAG 2.2 SC 1.3.1 Info and Relationships, 4.1.2 Name, Role, Value (Level A)</p><p><b>Evidence:</b> <a href="evidence/001_unlabeled_input___email.html">001_unlabeled_input___email.html</a></p>
+<p><b>Suggested fix:</b> Add a &lt;label for=...&gt; (a placeholder is not a label) or an aria-label.</p></details></body></html>
